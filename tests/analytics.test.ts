@@ -172,3 +172,80 @@ describe("LongTail Pulse quantitative analytics", () => {
     expect(narrSvg).toContain("Real World Assets");
   });
 });
+
+import { renderPulseRssXml } from "../src/lib/analytics/history";
+
+describe("LongTail Pulse RSS 2.0 syndication feed", () => {
+  it("renders valid RSS 2.0 XML containing live headline and CoinGecko attribution", () => {
+    const xml = renderPulseRssXml(
+      {
+        generatedAtUtc: "2026-12-02T12:00:00Z",
+        solPriceUsd: 72.5,
+        solChange24hPct: -1.5,
+        poolCount: 100,
+        venues: [
+          {
+            venue: "PumpSwap",
+            poolCount: 40,
+            totalVolume24hUsd: 250_000_000,
+            medianReserveUsd: 5_000,
+            medianTurnover: 4.2,
+            liquidSurvivalPct: 30,
+            momentumRetentionPct: 45,
+            graveyardPct: 70,
+            avgBuyPressurePct: 52,
+            medianChange24h: -25,
+          },
+        ],
+        cohorts: [],
+        curves: [],
+        pools: [],
+        narratives: [],
+        solanaLeaders: [],
+        editorial: {
+          headline: "Solana Liquidity Pulse: PumpSwap leads 24h DEX flow",
+          generatedAtUtc: "2026-12-02T12:00:00Z",
+          xThread: [],
+          markdownBrief: "",
+          csvDataset: "",
+        },
+        receipts: [],
+        history: [],
+      },
+      []
+    );
+    expect(xml).toContain("<rss version=\"2.0\">");
+    expect(xml).toContain("CoinGecko Analyst API");
+    expect(xml).toContain("PumpSwap leads 24h DEX flow");
+  });
+});
+
+describe("RSS GUID uniqueness & formatting", () => {
+  it("never emits duplicate <guid> items even when history contains matching timestamps", () => {
+    const snap = {
+      generatedAtUtc: "2026-12-02T12:46:29.328Z",
+      solPriceUsd: 72.3,
+      solChange24hPct: -1.2,
+      poolCount: 112,
+      venues: [],
+      cohorts: [],
+      curves: [],
+      pools: [],
+      narratives: [],
+      solanaLeaders: [],
+      editorial: { headline: "Test Headline", generatedAtUtc: "2026-12-02T12:46:29.328Z", xThread: [], markdownBrief: "", csvDataset: "" },
+      receipts: [],
+      history: [],
+    };
+    const dupHistory = [
+      { timestamp: "2026-12-02T12:46:29.328Z", solPriceUsd: 72.3, poolCount: 112, overallLiquidSurvivalPct: 63, overallGraveyardPct: 33, pumpswapGraveyardPct: 72, freshMedianLpUsd: 2388, matureMedianLpUsd: 1288993, topNarrative: "RWA", topNarrativeAlphaPct: 5 },
+      { timestamp: "2026-12-02T11:46:00.000Z", solPriceUsd: 72.1, poolCount: 110, overallLiquidSurvivalPct: 64, overallGraveyardPct: 32, pumpswapGraveyardPct: 70, freshMedianLpUsd: 2500, matureMedianLpUsd: 1300000, topNarrative: "RWA", topNarrativeAlphaPct: 4 },
+      { timestamp: "2026-12-02T11:46:45.000Z", solPriceUsd: 72.1, poolCount: 110, overallLiquidSurvivalPct: 64, overallGraveyardPct: 32, pumpswapGraveyardPct: 70, freshMedianLpUsd: 2500, matureMedianLpUsd: 1300000, topNarrative: "RWA", topNarrativeAlphaPct: 4 },
+    ];
+    const xml = renderPulseRssXml(snap, dupHistory);
+    const guids = Array.from(xml.matchAll(/<guid[^>]*>([^<]+)<\/guid>/g)).map((m) => m[1]);
+    expect(guids.length).toBe(new Set(guids).size);
+    expect(xml).toContain("$2.5K");
+    expect(xml).toContain("$1.30M");
+  });
+});

@@ -172,7 +172,7 @@ export function renderSurvivalCardSvg(params: {
     .map((v, idx) => {
       const y = 215 + idx * 78;
       const survWidth = Math.max(8, Math.round((v.liquidSurvivalPct / 100) * 520));
-      const graveWidth = Math.max(0, Math.round((v.graveyardPct / 100) * 520));
+      const graveWidth = Math.max(0, Math.min(520 - survWidth, Math.round((v.graveyardPct / 100) * 520)));
       return `
     <text x="56" y="${y}" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#151412">${escapeXml(v.venue)}</text>
     <text x="56" y="${y + 22}" font-family="ui-monospace, monospace" font-size="13" fill="#57534E">${v.poolCount} pools · Med LP ${escapeXml(fmtUsd(v.medianReserveUsd))} · Vol ${escapeXml(fmtUsd(v.totalVolume24hUsd))}</text>

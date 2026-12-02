@@ -24,6 +24,7 @@ import {
   type SolanaLeaderCoin,
 } from "@/lib/analytics/narratives";
 import { buildEditorialBundle, type EditorialBundle } from "@/lib/analytics/media";
+import { appendPulseHistory, loadPulseHistory, type HistoricalSnapshotRow } from "@/lib/analytics/history";
 
 export interface PulseSnapshot {
   generatedAtUtc: string;
@@ -38,6 +39,7 @@ export interface PulseSnapshot {
   solanaLeaders: SolanaLeaderCoin[];
   editorial: EditorialBundle;
   receipts: ApiReceipt[];
+  history: HistoricalSnapshotRow[];
 }
 
 export async function loadPulseSnapshot(): Promise<PulseSnapshot> {
@@ -185,7 +187,7 @@ export async function loadPulseSnapshot(): Promise<PulseSnapshot> {
     generatedAtUtc,
   });
 
-  return {
+  const snap: PulseSnapshot = {
     generatedAtUtc,
     solPriceUsd,
     solChange24hPct,
@@ -198,5 +200,9 @@ export async function loadPulseSnapshot(): Promise<PulseSnapshot> {
     solanaLeaders,
     editorial,
     receipts,
+    history: [],
   };
+  appendPulseHistory(snap, 25);
+  snap.history = loadPulseHistory(168);
+  return snap;
 }

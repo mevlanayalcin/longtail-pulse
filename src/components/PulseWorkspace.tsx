@@ -527,7 +527,7 @@ export function PulseWorkspace({
                         {v.graveyardPct > 0 && (
                           <div
                             className="absolute inset-y-0 right-0 bg-[#C4452B]"
-                            style={{ width: `${Math.min(100, v.graveyardPct)}%` }}
+                            style={{ width: `${Math.min(Math.max(0, 100 - v.liquidSurvivalPct), v.graveyardPct)}%` }}
                           />
                         )}
                       </div>
@@ -649,6 +649,80 @@ export function PulseWorkspace({
                     ))}
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* 4-Quadrant Liquidity Depth vs. 24h Turnover Interactive Bubble Map */}
+            <div className="border border-[#DCD4C6] bg-[#FFFDF8] p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#151412] pb-2">
+                <div>
+                  <h3 className="font-editorial text-xl font-bold">
+                    4-Quadrant Liquidity vs. Turnover Map ({snap.pools.length} Live Pools)
+                  </h3>
+                  <p className="text-xs text-[#57534E]">
+                    Log₁₀ Liquidity Depth (X) vs. Log₁₀ 24h Volume/LP Turnover (Y) · Click any dot to open 14d OHLCV forensics
+                  </p>
+                </div>
+                <span className="font-mono-num text-[11px] text-[#57534E]">
+                  {snap.history?.length ?? 1} HOURLY ARCHIVE SNAPSHOTS · <a href="/feed.xml" target="_blank" rel="noreferrer" className="underline text-[#C4452B]">RSS /feed.xml</a>
+                </span>
+              </div>
+
+              <div className="mt-4">
+                <svg viewBox="0 0 960 270" className="w-full h-auto border border-[#ECE6DA] bg-[#FCF9F2]">
+                  {(() => {
+                    const toX = (lp: number) => 60 + Math.min(1, Math.max(0, (Math.log10(Math.max(500, lp)) - 2.7) / 5.3)) * 872;
+                    const toY = (turn: number) => 224 - Math.min(1, Math.max(0, (Math.log10(Math.max(0.05, turn)) + 1.3) / 3.5)) * 196;
+                    const x25k = Number(toX(25_000).toFixed(1));
+                    const y1x = Number(toY(1.0).toFixed(1));
+                    return (
+                      <>
+                        <line x1={x25k} y1="18" x2={x25k} y2="238" stroke="#C9BFA9" strokeDasharray="4 4" strokeWidth="1.2" />
+                        <line x1="54" y1={y1x} x2="940" y2={y1x} stroke="#C9BFA9" strokeDasharray="4 4" strokeWidth="1.2" />
+
+                        <text x="64" y="34" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#B45309">THIN HYPE / CHURN (&lt;$25K · &gt;1x)</text>
+                        <text x="928" y="34" textAnchor="end" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#1B6B4A">INSTITUTIONAL VELOCITY CORE (&gt;=$25K LP · &gt;1x)</text>
+                        <text x="64" y="228" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#C4452B">GRAVEYARD ZONE (&lt;$25K · &lt;1x)</text>
+                        <text x="928" y="228" textAnchor="end" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#1E4D8C">DEEP PASSIVE POOLS (&gt;=$25K LP · &lt;1x)</text>
+
+                        <text x="54" y="258" fontSize="10" fontFamily="monospace" fill="#57534E">$500 LP</text>
+                        <text x={x25k} y="258" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#151412">$25K LP (Survival Line)</text>
+                        <text x="940" y="258" textAnchor="end" fontSize="10" fontFamily="monospace" fill="#57534E">$100M+ LP</text>
+                        <text x="48" y={y1x + 3} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#57534E">1x</text>
+
+                        {snap.pools.map((pool) => {
+                          const x = toX(pool.reserveUsd);
+                          const y = toY(pool.turnoverRatio);
+                    const r = Math.min(11, Math.max(4, Math.log10(Math.max(1000, pool.volume24hUsd)) * 1.15));
+                    const fill =
+                      pool.status === "THRIVING"
+                        ? "#1B6B4A"
+                        : pool.status === "SURVIVING"
+                          ? "#1E4D8C"
+                          : pool.status === "STRESSED"
+                            ? "#D97706"
+                            : "#C4452B";
+                    return (
+                      <circle
+                        key={pool.address}
+                        cx={x.toFixed(1)}
+                        cy={y.toFixed(1)}
+                        r={r.toFixed(1)}
+                        fill={fill}
+                        fillOpacity="0.72"
+                        stroke="#FFFDF8"
+                        strokeWidth="1"
+                        className="cursor-pointer transition-opacity hover:opacity-100"
+                        onClick={() => inspectPool(pool.address)}
+                      >
+                        <title>{`${pool.name} (${pool.venue}) · LP ${fmtUsd(pool.reserveUsd)} · Vol ${fmtUsd(pool.volume24hUsd)} · ${pool.turnoverRatio}x · ${pool.status}`}</title>
+                            </circle>
+                          );
+                        })}
+                      </>
+                    );
+                  })()}
+                </svg>
               </div>
             </div>
 
@@ -1362,6 +1436,35 @@ export function PulseWorkspace({
                 <pre className="mt-3 max-h-[470px] overflow-auto rounded border border-[#DCD4C6] bg-[#F7F4EC] p-3 font-mono-num text-[11px] leading-relaxed text-[#151412]">
                   {snap.editorial.markdownBrief}
                 </pre>
+              </div>
+            </div>
+
+            {/* Live Publication RSS 2.0 Feed & Hourly Time-Series Archive */}
+            <div className="border border-[#DCD4C6] bg-[#FFFDF8] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-mono-num text-[11px] font-bold uppercase tracking-wider text-[#C4452B]">
+                  Automated Syndication Feed &amp; Hourly Archive ({snap.history?.length ?? 1} Snapshots)
+                </p>
+                <p className="text-xs text-[#57534E]">
+                  Subscribe in Feedly, Substack, Slack, or Discord to receive automated hourly Solana survival &amp; rotation dispatches.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => copyText("rss-url", `${originUrl}/feed.xml`)}
+                  className="inline-flex items-center gap-1.5 rounded bg-[#C4452B] px-3 py-1.5 font-mono-num text-xs font-semibold text-white hover:bg-[#A63822]"
+                >
+                  {copiedKey === "rss-url" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedKey === "rss-url" ? "Copied RSS URL" : "Copy /feed.xml RSS URL"}
+                </button>
+                <a
+                  href="/feed.xml"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded border border-[#DCD4C6] bg-[#F7F4EC] px-3 py-1.5 font-mono-num text-xs font-semibold hover:border-[#151412]"
+                >
+                  Open Live RSS <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
               </div>
             </div>
 

@@ -64,7 +64,7 @@ export default async function EmbedSurvivalPage({
                 {v.graveyardPct > 0 && (
                   <div
                     className="absolute inset-y-0 right-0 bg-[#C4452B]"
-                    style={{ width: `${Math.min(100, v.graveyardPct)}%` }}
+                    style={{ width: `${Math.min(Math.max(0, 100 - v.liquidSurvivalPct), v.graveyardPct)}%` }}
                   />
                 )}
               </div>
