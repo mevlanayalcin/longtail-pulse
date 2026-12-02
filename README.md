@@ -1,0 +1,55 @@
+# LongTail Pulse
+
+Live Solana launchpad survival observatory, sector capital rotation tracker, and drop-in publishing studio built on the CoinGecko Analyst API.
+
+- **Live App:** https://pulse.213-182-213-210.sslip.io
+- **Embeddable Survival Widget:** https://pulse.213-182-213-210.sslip.io/embed/survival
+- **Embeddable Narrative Widget:** https://pulse.213-182-213-210.sslip.io/embed/narrative
+- **Dynamic 1200×630 Research Cards:** `/api/card/survival.svg` · `/api/card/narrative.svg`
+- **Track:** Long Tail: a CoinGecko API Hackathon on Solana — *Analytics, Data & Media*
+
+## What It Measures
+
+Most Solana dashboards display point-in-time prices without answering the questions analysts and editors actually publish about: where fresh launches survive versus decay, which sectors are rotating ahead of SOL, and how to embed live data in articles without stale screenshots.
+
+1. **Launchpad Survival Observatory (Desk 01)**
+   - Aggregates 100+ deduplicated Solana DEX pools across PumpSwap, Raydium, Meteora, and Orca via CoinGecko `/onchain/pools/megafilter`, `/onchain/networks/solana/new_pools`, and `/onchain/networks/solana/trending_pools` (filtering out spoofed fake-LP outliers).
+   - Computes per-venue **Liquid Survival (`>=$25K` LP)**, **Graveyard Attrition (`<$5K` LP or `<=-50%` 24h)**, turnover ratio, buy-side flow, and the **Fresh (`<=72h`) vs. Mature (`>14d`) liquidity cliff**.
+   - Renders 4 distinct 14-day normalized venue retention curves (`/ohlcv/day`) and opens live candlestick forensics for any clicked pool with a 1-click `/embed/pool/[address]` iframe snippet.
+
+2. **Narrative Rotation & Wallet Tilt (Desk 02)**
+   - Calculates 24h relative alpha against SOL (`sector 24h delta - SOL 24h return`) and daily volume/market-cap velocity across RWA, Stablecoins, DEX, Solana Memes, DePIN, and AI Agents (`/coins/categories`, `/coins/markets`, `/simple/price`).
+   - Connects Phantom/Solflare/Backpack via Solana Wallet Standard or scans any Solana address via `/onchain/wallets/{address}/balances?networks=solana` to measure sector concentration against live capital inflows.
+
+3. **Media, Embeds & Cited Thread Studio (Desk 03)**
+   - Serves live `1200×630` publication-ready SVG cards (`/api/card/survival.svg`, `/api/card/narrative.svg`) with client-side 2x PNG export.
+   - Provides self-updating `<iframe>` widgets (`/embed/survival`, `/embed/narrative`, `/embed/pool/[address]`) with `Content-Security-Policy: frame-ancestors *` in Editorial Paper and Dark Slate themes.
+   - Generates a deterministic 5-post X research thread (`<=280` chars per post), a Substack/Markdown desk brief with exact CoinGecko endpoint provenance, and a downloadable CSV dataset.
+
+## Screenshots
+
+![Launchpad Survival Observatory](docs/screenshots/01-survival-observatory.png)
+![14-Day Pool OHLCV Forensics](docs/screenshots/02-pool-forensics.png)
+![Narrative Rotation & Wallet Tilt](docs/screenshots/03-narrative-wallet-tilt.png)
+![Media, Embeds & Cited Thread Studio](docs/screenshots/04-media-embed-studio.png)
+
+## Local Setup
+
+```bash
+cp .env.example .env.local
+# Add your server-side COINGECKO_API_KEY in .env.local
+pnpm install
+pnpm verify:secrets
+pnpm typecheck
+pnpm test
+pnpm dev
+```
+
+## Security & Attribution
+
+- `COINGECKO_API_KEY` is read strictly in server-side Next.js Route Handlers and Server Components; zero keys are exposed in client bundles or committed to Git.
+- Market, on-chain pool, OHLCV, category, and wallet balance data powered by the [CoinGecko API](https://www.coingecko.com/en/api). Live slot, epoch, and TPS telemetry sourced from Solana Mainnet RPC.
+
+## License
+
+MIT
