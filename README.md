@@ -3,7 +3,7 @@
 Live Solana launchpad survival observatory, sector capital rotation tracker, and drop-in publishing studio built on the CoinGecko Analyst API.
 
 - **Live App:** https://pulse.213-182-213-210.sslip.io
-- **Demo Video (1m 31s HD):** https://www.loom.com/share/173b3d720ab447b780bc979e62e79272
+- **Demo Video (1m 14s HD):** https://www.loom.com/share/e4fd181e3f294e318c026745f7405af0
 - **Embeddable Survival Widget:** https://pulse.213-182-213-210.sslip.io/embed/survival
 - **Embeddable Narrative Widget:** https://pulse.213-182-213-210.sslip.io/embed/narrative
 - **Dynamic 1200×630 Research Cards:** `/api/card/survival.svg` · `/api/card/narrative.svg` · `/api/card/cohort.svg`
@@ -59,7 +59,7 @@ MIT
 
 - **4-Quadrant Liquidity vs. Turnover Bubble Map:** Plots all live deduplicated Solana DEX pools on log-scaled Liquidity Depth (`$25K` survival line) vs. 24h Volume/LP Turnover (`1x` velocity line); clicking any bubble opens live 14-day OHLCV candlestick forensics.
 - **24/7 Hourly Time-Series Archiver & Live RSS 2.0 Syndication (`/feed.xml`, `/api/history`):** Runs on an hourly `systemd` timer accumulating timestamped Solana survival snapshots and exposing a deduplicated RSS 2.0 XML feed for newsletters and bots.
-- **7/7 Vitest unit tests** passing (`0` secrets, `0` E2E errors).
+- **9/9 Vitest unit tests** passing (`0` secrets, `0` E2E errors).
 
 ![4-Quadrant Liquidity vs. Turnover Bubble Map](docs/screenshots/05-quadrant-bubble-map.png)
 
