@@ -62,3 +62,20 @@ MIT
 - **7/7 Vitest unit tests** passing (`0` secrets, `0` E2E errors).
 
 ![4-Quadrant Liquidity vs. Turnover Bubble Map](docs/screenshots/05-quadrant-bubble-map.png)
+
+## How CoinGecko API is Used
+
+All API requests run strictly server-side using `COINGECKO_API_KEY` (never exposed to client bundles) with in-memory TTL caching and endpoint provenance receipts shown in Desk 03:
+- `/onchain/pools/megafilter`, `/onchain/networks/solana/new_pools`, `/onchain/networks/solana/trending_pools` — Aggregates 110+ deduplicated Solana DEX pools across PumpSwap, Raydium, Meteora, and Orca to compute venue survival, graveyard share, the 5-bucket launch lifecycle attrition curve (`0–6h` to `14d+`), and the 4-quadrant liquidity vs. turnover bubble map.
+- `/onchain/networks/solana/pools/{address}/ohlcv/day` — Powers 4 distinct 14-day normalized venue trajectories and interactive candlestick forensics for any clicked pool.
+- `/coins/categories`, `/coins/markets?category=solana-ecosystem`, `/simple/price` — Computes 24h sector relative alpha against SOL and turnover velocity across RWA, Stablecoins, DEX, Solana Memes, DePIN, and AI Agents.
+- `/onchain/wallets/{address}/balances?networks=solana` — Maps connected or pasted Solana wallets into sector allocations against live market inflows.
+- **24/7 Hourly Archive & Media Outputs:** A `systemd` timer archives live snapshots every hour (`/api/history`), feeding the Multi-Hour Live Survival Telemetry chart, three dynamic `1200×630` SVG/PNG cards (`/api/card/survival.svg`, `/api/card/narrative.svg`, `/api/card/cohort.svg`), live `<iframe>` widgets (`/embed/*`), and a deduplicated RSS 2.0 feed (`/feed.xml`).
+
+## How Solana is Used
+
+- **Solana Mainnet RPC (`getEpochInfo`, `getRecentPerformanceSamples`):** Streams live slot, epoch progress %, and real-time network TPS in the editorial masthead (`/api/solana/telemetry`).
+- **Solana Wallet Standard (`@solana/wallet-adapter-react`):** Auto-detects Phantom, Solflare, and Backpack for 1-click wallet narrative tilt analysis without legacy USB adapter bloat.
+- **On-Chain Deep Links:** Every pool and wallet links directly to Solscan and serves live per-pool embeddable widgets (`/embed/pool/[address]`).
+
+*Built from scratch during Long Tail: a CoinGecko API Hackathon on Solana (Dec 1–15, 2026). Data provided by [CoinGecko API](https://www.coingecko.com/en/api).*

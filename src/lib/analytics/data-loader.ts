@@ -9,9 +9,11 @@ import {
 } from "@/lib/coingecko/client";
 import {
   buildNormalizedOhlcvCurve,
+  computeAgeBucketDecay,
   computeCohortComparison,
   computeVenueSurvival,
   normalizePool,
+  type AgeBucketMetric,
   type CohortComparison,
   type NormalizedPool,
   type OhlcvNormalizedCurve,
@@ -33,6 +35,7 @@ export interface PulseSnapshot {
   poolCount: number;
   venues: VenueSurvivalMetrics[];
   cohorts: CohortComparison[];
+  ageBuckets: AgeBucketMetric[];
   curves: OhlcvNormalizedCurve[];
   pools: NormalizedPool[];
   narratives: NarrativeMetric[];
@@ -136,6 +139,7 @@ export async function loadPulseSnapshot(): Promise<PulseSnapshot> {
 
   const venues = computeVenueSurvival(pools);
   const cohorts = computeCohortComparison(pools);
+  const ageBuckets = computeAgeBucketDecay(pools);
   const narratives = computeNarrativeRotation(categoriesRes.data || [], solChange24hPct);
   const solanaLeaders = normalizeSolanaLeaders(solanaMarketsRes.data || []);
 
@@ -194,6 +198,7 @@ export async function loadPulseSnapshot(): Promise<PulseSnapshot> {
     poolCount: pools.length,
     venues,
     cohorts,
+    ageBuckets,
     curves: curves.filter((c) => c.points.length >= 2),
     pools,
     narratives,

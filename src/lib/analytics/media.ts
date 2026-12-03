@@ -266,3 +266,52 @@ export function renderNarrativeCardSvg(params: {
   <text x="1144" y="590" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#151412">pulse.213-182-213-210.sslip.io</text>
 </svg>`;
 }
+
+import type { AgeBucketMetric } from "@/lib/analytics/survival";
+
+export function renderCohortCardSvg(params: {
+  buckets: AgeBucketMetric[];
+  solPriceUsd: number;
+  poolCount: number;
+  archiveHours: number;
+  generatedAtUtc: string;
+}): string {
+  const { buckets, solPriceUsd, poolCount, archiveHours, generatedAtUtc } = params;
+  const dateStr = generatedAtUtc.slice(0, 16).replace("T", " ") + " UTC";
+
+  const cols = buckets
+    .map((b, i) => {
+      const cx = 156 + i * 222;
+      const survH = Math.max(4, Math.round((b.liquidSurvivalPct / 100) * 230));
+      const graveH = Math.max(4, Math.round((b.graveyardPct / 100) * 230));
+      const baseLine = 450;
+      return `
+    <rect x="${cx - 56}" y="${baseLine - survH}" width="48" height="${survH}" rx="3" fill="#1B6B4A" />
+    <text x="${cx - 32}" y="${baseLine - survH - 8}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#1B6B4A">${b.liquidSurvivalPct.toFixed(0)}%</text>
+    <rect x="${cx + 8}" y="${baseLine - graveH}" width="48" height="${graveH}" rx="3" fill="#C4452B" />
+    <text x="${cx + 32}" y="${baseLine - graveH - 8}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#C4452B">${b.graveyardPct.toFixed(0)}%</text>
+    <text x="${cx}" y="${baseLine + 24}" text-anchor="middle" font-family="Georgia, serif" font-size="20" font-weight="700" fill="#151412">${escapeXml(b.label)}</text>
+    <text x="${cx}" y="${baseLine + 46}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#57534E">n=${b.poolCount} · Med ${escapeXml(fmtUsd(b.medianReserveUsd))}</text>`;
+    })
+    .join("");
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#F7F4EC" />
+  <rect x="28" y="24" width="1144" height="582" fill="#FFFDF8" stroke="#D5CCB9" stroke-width="1.5" />
+  <rect x="28" y="24" width="1144" height="8" fill="#1B6B4A" />
+
+  <text x="56" y="72" font-family="ui-monospace, monospace" font-size="13" font-weight="700" letter-spacing="2" fill="#1B6B4A">LONGTAIL PULSE · SOLANA LAUNCH LIFECYCLE ATTRITION CURVE</text>
+  <text x="1144" y="72" text-anchor="end" font-family="ui-monospace, monospace" font-size="13" fill="#57534E">SOL $${solPriceUsd.toFixed(2)} · ${poolCount} POOLS · ${archiveHours} HOURLY ARCHIVES</text>
+
+  <text x="56" y="118" font-family="Georgia, serif" font-size="34" font-weight="700" fill="#151412">Solana Pool Survival From Hour 1 to Day 14+</text>
+  <text x="56" y="148" font-family="system-ui, sans-serif" font-size="16" fill="#57534E">Green = Liquid Survival (&gt;=$25K LP) · Vermilion = Graveyard Attrition (&lt;$5K LP or &lt;=-50% 24h)</text>
+  <line x1="56" y1="168" x2="1144" y2="168" stroke="#151412" stroke-width="2" />
+  <line x1="56" y1="450" x2="1144" y2="450" stroke="#151412" stroke-width="1.5" />
+
+  ${cols}
+
+  <text x="56" y="575" font-family="ui-monospace, monospace" font-size="12" fill="#57534E">Data provided by CoinGecko API · Snapshot ${escapeXml(dateStr)}</text>
+  <text x="1144" y="575" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#151412">pulse.213-182-213-210.sslip.io</text>
+</svg>`;
+}

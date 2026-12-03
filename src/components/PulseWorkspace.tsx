@@ -484,6 +484,108 @@ export function PulseWorkspace({
               </div>
             </div>
 
+            {/* v3: Live Multi-Hour Time-Series Archive & 5-Bucket Lifecycle Attrition Curve */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Left: Continuous Multi-Hour Archive Chart */}
+              <div className="border border-[#DCD4C6] bg-[#FFFDF8] p-5 lg:col-span-6">
+                <div className="flex items-baseline justify-between border-b border-[#151412] pb-2">
+                  <div>
+                    <h3 className="font-editorial text-xl font-bold">
+                      Multi-Hour Live Survival Telemetry ({snap.history?.length ?? 0} Archived Runs)
+                    </h3>
+                    <p className="text-xs text-[#57534E]">
+                      Continuous 24/7 hourly snapshots: Overall Liquid Survival % (green) vs. PumpSwap Graveyard % (vermilion)
+                    </p>
+                  </div>
+                  <span className="font-mono-num text-[11px] font-semibold text-[#1B6B4A]">24/7 DAEMON</span>
+                </div>
+
+                {snap.history && snap.history.length >= 2 ? (
+                  <div className="mt-4">
+                    <svg viewBox="0 0 560 205" className="h-auto w-full border border-[#ECE6DA] bg-[#FCF9F2]">
+                      {(() => {
+                        const rows = snap.history.slice(-48);
+                        const n = Math.max(1, rows.length - 1);
+                        const padL = 38, padR = 14, padT = 16, padB = 26;
+                        const innerW = 560 - padL - padR;
+                        const innerH = 205 - padT - padB;
+                        const toX = (i: number) => padL + (i / n) * innerW;
+                        const toY = (pct: number) => padT + innerH - (Math.min(100, Math.max(0, pct)) / 100) * innerH;
+                        const survPts = rows.map((r, i) => `${toX(i).toFixed(1)},${toY(r.overallLiquidSurvivalPct).toFixed(1)}`).join(" ");
+                        const gravePts = rows.map((r, i) => `${toX(i).toFixed(1)},${toY(r.pumpswapGraveyardPct).toFixed(1)}`).join(" ");
+                        const firstLbl = rows[0].timestamp.slice(5, 16).replace("T", " ");
+                        const lastLbl = rows[rows.length - 1].timestamp.slice(5, 16).replace("T", " ");
+                        return (
+                          <>
+                            {[25, 50, 75].map((tick) => (
+                              <g key={tick}>
+                                <line x1={padL} y1={toY(tick)} x2={560 - padR} y2={toY(tick)} stroke="#E5DEC9" strokeDasharray="3 3" />
+                                <text x={padL - 5} y={toY(tick) + 3} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#57534E">{tick}%</text>
+                              </g>
+                            ))}
+                            <polyline fill="none" stroke="#1B6B4A" strokeWidth="2.4" strokeLinejoin="round" points={survPts} />
+                            <polyline fill="none" stroke="#C4452B" strokeWidth="2.4" strokeLinejoin="round" points={gravePts} />
+                            <text x={padL} y="196" fontSize="9" fontFamily="monospace" fill="#57534E">{firstLbl} UTC</text>
+                            <text x={560 - padR} y="196" textAnchor="end" fontSize="9" fontFamily="monospace" fill="#57534E">{lastLbl} UTC</text>
+                          </>
+                        );
+                      })()}
+                    </svg>
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px]">
+                      <span className="text-[#1B6B4A] font-semibold">
+                        ● Liquid Survival Latest: {snap.history[snap.history.length - 1].overallLiquidSurvivalPct}%
+                      </span>
+                      <span className="text-[#C4452B] font-semibold">
+                        ● PumpSwap Graveyard Latest: {snap.history[snap.history.length - 1].pumpswapGraveyardPct}%
+                      </span>
+                      <span className="text-[#57534E]">
+                        SOL ${snap.history[0].solPriceUsd.toFixed(2)} → ${snap.history[snap.history.length - 1].solPriceUsd.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-xs text-[#57534E]">Accumulating hourly snapshots via systemd timer…</p>
+                )}
+              </div>
+
+              {/* Right: 5-Bucket Lifecycle Attrition Curve */}
+              <div className="border border-[#DCD4C6] bg-[#FFFDF8] p-5 lg:col-span-6">
+                <div className="flex items-baseline justify-between border-b border-[#151412] pb-2">
+                  <div>
+                    <h3 className="font-editorial text-xl font-bold">
+                      Solana Launch Lifecycle Attrition (0–6h to 14d+)
+                    </h3>
+                    <p className="text-xs text-[#57534E]">
+                      Exact pool survival % (green) vs. graveyard % (vermilion) and median LP across 5 pool age buckets
+                    </p>
+                  </div>
+                  <span className="font-mono-num text-[11px] text-[#57534E]">COHORT DECAY</span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-5 gap-2">
+                  {(snap.ageBuckets || []).map((b) => (
+                    <div key={b.key} className="flex flex-col justify-end rounded border border-[#ECE6DA] bg-[#FCF9F2] p-2.5 text-center">
+                      <div className="mx-auto flex h-32 items-end gap-1.5">
+                        <div className="flex flex-col items-center">
+                          <span className="font-mono-num text-[9px] font-bold text-[#1B6B4A]">{b.liquidSurvivalPct.toFixed(0)}%</span>
+                          <div className="w-4 rounded-t bg-[#1B6B4A]" style={{ height: `${Math.max(4, Math.round(b.liquidSurvivalPct * 1.05))}px` }} />
+                        </div>
+                        <div className="flex flex-col items-center">
+                          <span className="font-mono-num text-[9px] font-bold text-[#C4452B]">{b.graveyardPct.toFixed(0)}%</span>
+                          <div className="w-4 rounded-t bg-[#C4452B]" style={{ height: `${Math.max(4, Math.round(b.graveyardPct * 1.05))}px` }} />
+                        </div>
+                      </div>
+                      <div className="mt-2 border-t border-[#DCD4C6] pt-1.5">
+                        <div className="font-editorial text-sm font-bold">{b.label}</div>
+                        <div className="font-mono-num text-[10px] text-[#57534E]">n={b.poolCount}</div>
+                        <div className="font-mono-num text-[10px] font-semibold text-[#151412]">{fmtUsd(b.medianReserveUsd)}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
             {/* 2-Column Editorial Visuals */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Venue Survival Matrix */}
@@ -1245,6 +1347,12 @@ export function PulseWorkspace({
                     title: "Sector Alpha vs. SOL Card",
                     src: "/api/card/narrative.svg",
                     pngName: "longtail-pulse-narrative-card.png",
+                  },
+                  {
+                    id: "cohort-card",
+                    title: "Launch Lifecycle Attrition Card (0–6h to 14d+)",
+                    src: "/api/card/cohort.svg",
+                    pngName: "longtail-pulse-cohort-attrition.png",
                   },
                 ].map((card) => (
                   <div key={card.id} className="space-y-2.5">

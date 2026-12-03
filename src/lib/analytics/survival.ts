@@ -289,3 +289,43 @@ export function buildNormalizedOhlcvCurve(
     currentIndexed: points[points.length - 1]?.indexed ?? 100,
   };
 }
+
+export interface AgeBucketMetric {
+  key: "H0_6" | "H6_24" | "D1_3" | "D3_14" | "D14_PLUS";
+  label: string;
+  poolCount: number;
+  medianReserveUsd: number;
+  liquidSurvivalPct: number;
+  graveyardPct: number;
+  medianTurnover: number;
+}
+
+export function computeAgeBucketDecay(pools: NormalizedPool[]): AgeBucketMetric[] {
+  const defs: Array<{
+    key: AgeBucketMetric["key"];
+    label: string;
+    match: (ageHours: number) => boolean;
+  }> = [
+    { key: "H0_6", label: "0–6h", match: (h) => h >= 0 && h < 6 },
+    { key: "H6_24", label: "6–24h", match: (h) => h >= 6 && h < 24 },
+    { key: "D1_3", label: "1–3d", match: (h) => h >= 24 && h < 72 },
+    { key: "D3_14", label: "3–14d", match: (h) => h >= 72 && h < 24 * 14 },
+    { key: "D14_PLUS", label: "14d+", match: (h) => h >= 24 * 14 },
+  ];
+
+  return defs.map((d) => {
+    const group = pools.filter((p) => p.ageHours !== null && d.match(p.ageHours));
+    const n = group.length;
+    return {
+      key: d.key,
+      label: d.label,
+      poolCount: n,
+      medianReserveUsd: n > 0 ? Number(median(group.map((p) => p.reserveUsd)).toFixed(0)) : 0,
+      liquidSurvivalPct:
+        n > 0 ? Number(((group.filter((p) => p.reserveUsd >= 25_000).length / n) * 100).toFixed(1)) : 0,
+      graveyardPct:
+        n > 0 ? Number(((group.filter((p) => p.status === "GRAVEYARD").length / n) * 100).toFixed(1)) : 0,
+      medianTurnover: n > 0 ? Number(median(group.map((p) => p.turnoverRatio)).toFixed(2)) : 0,
+    };
+  });
+}

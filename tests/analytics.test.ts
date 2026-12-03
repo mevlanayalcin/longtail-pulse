@@ -198,6 +198,7 @@ describe("LongTail Pulse RSS 2.0 syndication feed", () => {
           },
         ],
         cohorts: [],
+        ageBuckets: [],
         curves: [],
         pools: [],
         narratives: [],
@@ -229,6 +230,7 @@ describe("RSS GUID uniqueness & formatting", () => {
       poolCount: 112,
       venues: [],
       cohorts: [],
+      ageBuckets: [],
       curves: [],
       pools: [],
       narratives: [],
@@ -247,5 +249,35 @@ describe("RSS GUID uniqueness & formatting", () => {
     expect(guids.length).toBe(new Set(guids).size);
     expect(xml).toContain("$2.5K");
     expect(xml).toContain("$1.30M");
+  });
+});
+
+import { computeAgeBucketDecay } from "../src/lib/analytics/survival";
+import { renderCohortCardSvg } from "../src/lib/analytics/media";
+
+describe("5-Bucket Solana Lifecycle Attrition & Cohort Card", () => {
+  it("buckets pools from 0-6h to 14d+ and renders valid 1200x630 cohort SVG", () => {
+    const nowMs = Date.parse("2026-12-03T18:00:00Z");
+    const pools = [
+      normalizePool(makeRawPool({ address: "H1", dexId: "pumpswap", reserve_in_usd: "1500", price_change_percentage: { h24: "-65" }, pool_created_at: "2026-12-03T15:00:00Z" }), { nowMs })!,
+      normalizePool(makeRawPool({ address: "D20", dexId: "raydium", reserve_in_usd: "900000", price_change_percentage: { h24: "4" }, pool_created_at: "2026-10-01T00:00:00Z" }), { nowMs })!,
+    ];
+    const buckets = computeAgeBucketDecay(pools);
+    expect(buckets).toHaveLength(5);
+    expect(buckets[0].key).toBe("H0_6");
+    expect(buckets[0].graveyardPct).toBe(100);
+    expect(buckets[4].key).toBe("D14_PLUS");
+    expect(buckets[4].liquidSurvivalPct).toBe(100);
+
+    const svg = renderCohortCardSvg({
+      buckets,
+      solPriceUsd: 68.0,
+      poolCount: 2,
+      archiveHours: 34,
+      generatedAtUtc: "2026-12-03T18:00:00Z",
+    });
+    expect(svg).toContain("<svg");
+    expect(svg).toContain("34 HOURLY ARCHIVES");
+    expect(svg).toContain("Data provided by CoinGecko API");
   });
 });
