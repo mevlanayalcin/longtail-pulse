@@ -122,7 +122,7 @@ export function normalizePool(
   const sells24h = attrs.transactions?.h24?.sells ?? 0;
   const totalTx = buys24h + sells24h;
   const buyPressurePct = totalTx > 0 ? Number(((buys24h / totalTx) * 100).toFixed(1)) : 50;
-  const turnoverRatio = reserveUsd > 0 ? Number((volume24hUsd / reserveUsd).toFixed(2)) : 0;
+  const turnoverRatio = reserveUsd >= 100 ? Number(Math.min(500, volume24hUsd / reserveUsd).toFixed(2)) : 0;
 
   const nowMs = options.nowMs ?? Date.now();
   const createdAt = attrs.pool_created_at || null;
@@ -187,7 +187,7 @@ export function computeVenueSurvival(pools: NormalizedPool[]): VenueSurvivalMetr
     const group = pools.filter((p) => p.venue === venue);
     if (group.length === 0) continue;
 
-    const liquidCount = group.filter((p) => p.reserveUsd >= 25_000).length;
+    const liquidCount = group.filter((p) => p.reserveUsd >= 25_000 && p.status !== "GRAVEYARD").length;
     const retainedCount = group.filter((p) => p.priceChange24h > -20).length;
     const graveyardCount = group.filter((p) => p.status === "GRAVEYARD").length;
 
@@ -220,7 +220,7 @@ export function computeCohortComparison(pools: NormalizedPool[]): CohortComparis
       poolCount: group.length,
       medianReserveUsd: Number(median(group.map((p) => p.reserveUsd)).toFixed(0)),
       liquidSurvivalPct: group.length
-        ? Number(((group.filter((p) => p.reserveUsd >= 25_000).length / n) * 100).toFixed(1))
+        ? Number(((group.filter((p) => p.reserveUsd >= 25_000 && p.status !== "GRAVEYARD").length / n) * 100).toFixed(1))
         : 0,
       graveyardPct: group.length
         ? Number(((group.filter((p) => p.status === "GRAVEYARD").length / n) * 100).toFixed(1))
@@ -322,7 +322,7 @@ export function computeAgeBucketDecay(pools: NormalizedPool[]): AgeBucketMetric[
       poolCount: n,
       medianReserveUsd: n > 0 ? Number(median(group.map((p) => p.reserveUsd)).toFixed(0)) : 0,
       liquidSurvivalPct:
-        n > 0 ? Number(((group.filter((p) => p.reserveUsd >= 25_000).length / n) * 100).toFixed(1)) : 0,
+        n > 0 ? Number(((group.filter((p) => p.reserveUsd >= 25_000 && p.status !== "GRAVEYARD").length / n) * 100).toFixed(1)) : 0,
       graveyardPct:
         n > 0 ? Number(((group.filter((p) => p.status === "GRAVEYARD").length / n) * 100).toFixed(1)) : 0,
       medianTurnover: n > 0 ? Number(median(group.map((p) => p.turnoverRatio)).toFixed(2)) : 0,

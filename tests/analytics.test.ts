@@ -281,3 +281,35 @@ describe("5-Bucket Solana Lifecycle Attrition & Cohort Card", () => {
     expect(svg).toContain("Data provided by CoinGecko API");
   });
 });
+
+describe("Mutually exclusive survival and dust turnover guard", () => {
+  it("never double-counts a >=$25K crashed GRAVEYARD pool as liquid survival and zeroes turnover on <$100 dust LP", () => {
+    const nowMs = Date.parse("2026-12-03T18:00:00Z");
+    const crashedBigLp = normalizePool(
+      makeRawPool({
+        address: "CrashBig1",
+        dexId: "pumpswap",
+        reserve_in_usd: "60000",
+        price_change_percentage: { h24: "-70" },
+        pool_created_at: "2026-12-02T12:00:00Z",
+      }),
+      { nowMs }
+    )!;
+    const dustPool = normalizePool(
+      makeRawPool({
+        address: "Dust1",
+        dexId: "pumpswap",
+        reserve_in_usd: "0.00001",
+        volume_usd: { h24: "80000" },
+        price_change_percentage: { h24: "-90" },
+        pool_created_at: "2026-12-03T10:00:00Z",
+      }),
+      { nowMs }
+    )!;
+    expect(dustPool.turnoverRatio).toBe(0);
+    const buckets = computeAgeBucketDecay([crashedBigLp, dustPool]);
+    for (const b of buckets) {
+      expect(b.liquidSurvivalPct + b.graveyardPct).toBeLessThanOrEqual(100);
+    }
+  });
+});

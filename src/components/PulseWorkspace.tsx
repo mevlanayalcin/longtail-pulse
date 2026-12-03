@@ -539,7 +539,7 @@ export function PulseWorkspace({
                         ● PumpSwap Graveyard Latest: {snap.history[snap.history.length - 1].pumpswapGraveyardPct}%
                       </span>
                       <span className="text-[#57534E]">
-                        SOL ${snap.history[0].solPriceUsd.toFixed(2)} → ${snap.history[snap.history.length - 1].solPriceUsd.toFixed(2)}
+                        SOL ${snap.history.slice(-48)[0].solPriceUsd.toFixed(2)} → ${snap.history[snap.history.length - 1].solPriceUsd.toFixed(2)}
                       </span>
                     </div>
                   </div>

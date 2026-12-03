@@ -6,7 +6,7 @@ Live Solana launchpad survival observatory, sector capital rotation tracker, and
 - **Demo Video (1m 31s HD):** https://www.loom.com/share/173b3d720ab447b780bc979e62e79272
 - **Embeddable Survival Widget:** https://pulse.213-182-213-210.sslip.io/embed/survival
 - **Embeddable Narrative Widget:** https://pulse.213-182-213-210.sslip.io/embed/narrative
-- **Dynamic 1200×630 Research Cards:** `/api/card/survival.svg` · `/api/card/narrative.svg`
+- **Dynamic 1200×630 Research Cards:** `/api/card/survival.svg` · `/api/card/narrative.svg` · `/api/card/cohort.svg`
 - **Track:** Long Tail: a CoinGecko API Hackathon on Solana — *Analytics, Data & Media*
 
 ## What It Measures
