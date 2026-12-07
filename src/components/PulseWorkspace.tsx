@@ -114,7 +114,7 @@ export function PulseWorkspace({
   const [embedKind, setEmbedKind] = useState<"survival" | "narrative">("survival");
   const [embedTheme, setEmbedTheme] = useState<"editorial" | "dark">("editorial");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [originUrl, setOriginUrl] = useState("https://pulse.213-182-213-210.sslip.io");
+  const [originUrl, setOriginUrl] = useState("https://pulse.94-237-97-125.sslip.io");
 
   useEffect(() => {
     if (typeof window !== "undefined") {

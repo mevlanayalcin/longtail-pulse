@@ -2,10 +2,10 @@
 
 Live Solana launchpad survival observatory, sector capital rotation tracker, and drop-in publishing studio built on the CoinGecko Analyst API.
 
-- **Live App:** https://pulse.213-182-213-210.sslip.io
+- **Live App:** https://pulse.94-237-97-125.sslip.io
 - **Demo Video (1m 14s HD):** https://www.loom.com/share/e4fd181e3f294e318c026745f7405af0
-- **Embeddable Survival Widget:** https://pulse.213-182-213-210.sslip.io/embed/survival
-- **Embeddable Narrative Widget:** https://pulse.213-182-213-210.sslip.io/embed/narrative
+- **Embeddable Survival Widget:** https://pulse.94-237-97-125.sslip.io/embed/survival
+- **Embeddable Narrative Widget:** https://pulse.94-237-97-125.sslip.io/embed/narrative
 - **Dynamic 1200×630 Research Cards:** `/api/card/survival.svg` · `/api/card/narrative.svg` · `/api/card/cohort.svg`
 - **Track:** Long Tail: a CoinGecko API Hackathon on Solana — *Analytics, Data & Media*
 

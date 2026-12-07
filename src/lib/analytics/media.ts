@@ -209,7 +209,7 @@ export function renderSurvivalCardSvg(params: {
   <text x="618" y="558" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#151412">Med LP ${escapeXml(fmtUsd(mature?.medianReserveUsd ?? 0))} · Survival ${escapeXml(fmtPct(mature?.liquidSurvivalPct ?? 0))} · Graveyard ${escapeXml(fmtPct(mature?.graveyardPct ?? 0))}</text>
 
   <text x="56" y="592" font-family="ui-monospace, monospace" font-size="12" fill="#57534E">Data powered by CoinGecko Analyst API · Snapshot ${escapeXml(dateStr)}</text>
-  <text x="1144" y="592" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#151412">pulse.213-182-213-210.sslip.io</text>
+  <text x="1144" y="592" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#151412">pulse.94-237-97-125.sslip.io</text>
 </svg>`;
 }
 
@@ -263,7 +263,7 @@ export function renderNarrativeCardSvg(params: {
   ${rows}
 
   <text x="56" y="590" font-family="ui-monospace, monospace" font-size="12" fill="#57534E">Data powered by CoinGecko Analyst API · Snapshot ${escapeXml(dateStr)}</text>
-  <text x="1144" y="590" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#151412">pulse.213-182-213-210.sslip.io</text>
+  <text x="1144" y="590" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#151412">pulse.94-237-97-125.sslip.io</text>
 </svg>`;
 }
 
@@ -312,6 +312,6 @@ export function renderCohortCardSvg(params: {
   ${cols}
 
   <text x="56" y="575" font-family="ui-monospace, monospace" font-size="12" fill="#57534E">Data provided by CoinGecko API · Snapshot ${escapeXml(dateStr)}</text>
-  <text x="1144" y="575" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#151412">pulse.213-182-213-210.sslip.io</text>
+  <text x="1144" y="575" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#151412">pulse.94-237-97-125.sslip.io</text>
 </svg>`;
 }

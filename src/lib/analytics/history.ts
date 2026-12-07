@@ -105,7 +105,7 @@ export function renderPulseRssXml(snap: PulseSnapshot, history: HistoricalSnapsh
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
 
-  const baseUrl = "https://pulse.213-182-213-210.sslip.io";
+  const baseUrl = "https://pulse.94-237-97-125.sslip.io";
   const nowRfc = new Date(snap.generatedAtUtc).toUTCString();
   const liveMinute = snap.generatedAtUtc.slice(0, 16);
   const venueSummary = snap.venues
