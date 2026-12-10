@@ -1,7 +1,5 @@
 import { PublicKey } from "@solana/web3.js";
 
-const DEFAULT_RPC = "https://api.mainnet-beta.solana.com";
-
 export interface SolanaTelemetry {
   slot: number;
   epoch: number;
@@ -22,21 +20,40 @@ export function isValidSolanaAddress(address: string): boolean {
   }
 }
 
-async function rpcCall<T>(method: string, params: unknown[]): Promise<T> {
-  const rpcUrl = process.env.SOLANA_RPC_URL?.trim() || DEFAULT_RPC;
-  const res = await fetch(rpcUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    cache: "no-store",
-    signal: AbortSignal.timeout(8_000),
-  });
-  if (!res.ok) throw new Error(`Solana RPC HTTP ${res.status}`);
-  const payload = (await res.json()) as { result?: T; error?: { message?: string } };
-  if (payload.error || payload.result === undefined) {
-    throw new Error(payload.error?.message || "Solana RPC error");
+const FALLBACK_RPCS = [
+  "https://solana-rpc.publicnode.com",
+  "https://api.mainnet-beta.solana.com",
+];
+
+function getRpcPool(): string[] {
+  const custom = process.env.SOLANA_RPC_URL?.trim();
+  return Array.from(
+    new Set([custom && custom !== "https://api.mainnet-beta.solana.com" ? custom : null, ...FALLBACK_RPCS].filter((x): x is string => Boolean(x)))
+  );
+}
+
+async function rpcCall<T>(method: string, params: unknown[]): Promise<{ result: T; rpcUrl: string }> {
+  let lastErr: unknown = null;
+  for (const rpcUrl of getRpcPool()) {
+    try {
+      const res = await fetch(rpcUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!res.ok) throw new Error(`Solana RPC HTTP ${res.status}`);
+      const payload = (await res.json()) as { result?: T; error?: { message?: string } };
+      if (payload.error || payload.result === undefined) {
+        throw new Error(payload.error?.message || "Solana RPC error");
+      }
+      return { result: payload.result, rpcUrl };
+    } catch (err) {
+      lastErr = err;
+    }
   }
-  return payload.result;
+  throw lastErr instanceof Error ? lastErr : new Error("All Solana RPC endpoints failed");
 }
 
 export async function fetchSolanaTelemetry(): Promise<SolanaTelemetry> {
@@ -45,8 +62,7 @@ export async function fetchSolanaTelemetry(): Promise<SolanaTelemetry> {
     return cachedTelemetry.data;
   }
 
-  const rpcUrl = process.env.SOLANA_RPC_URL?.trim() || DEFAULT_RPC;
-  const [epochInfo, perfSamples] = await Promise.all([
+  const [epochRes, perfRes] = await Promise.all([
     rpcCall<{
       absoluteSlot: number;
       epoch: number;
@@ -61,6 +77,9 @@ export async function fetchSolanaTelemetry(): Promise<SolanaTelemetry> {
       }>
     >("getRecentPerformanceSamples", [4]),
   ]);
+  const epochInfo = epochRes.result;
+  const perfSamples = perfRes.result;
+  const rpcUrl = epochRes.rpcUrl;
 
   const validSamples = perfSamples.filter((s) => s.samplePeriodSecs > 0);
   const avgTps =
