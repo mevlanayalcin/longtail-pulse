@@ -8,3 +8,4 @@ dist/
 *.tsbuildinfo
 next-env.d.ts
 data/paper-trades.json
+data/pulse-history.jsonl

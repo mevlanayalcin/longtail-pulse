@@ -6,22 +6,51 @@ export interface HistoricalSnapshotRow {
   timestamp: string;
   solPriceUsd: number;
   poolCount: number;
-  overallLiquidSurvivalPct: number;
-  overallGraveyardPct: number;
-  pumpswapGraveyardPct: number;
-  freshMedianLpUsd: number;
-  matureMedianLpUsd: number;
-  topNarrative: string;
-  topNarrativeAlphaPct: number;
+  overallLiquidSurvivalPct: number | null;
+  overallGraveyardPct: number | null;
+  pumpswapGraveyardPct: number | null;
+  freshMedianLpUsd: number | null;
+  matureMedianLpUsd: number | null;
+  topNarrative: string | null;
+  topNarrativeAlphaPct: number | null;
 }
 
 const HISTORY_FILE = path.join(process.cwd(), "data", "pulse-history.jsonl");
 
-function fmtCompactUsd(n: number): string {
+function fmtCompactUsd(n: number | null): string {
+  if (n === null || !Number.isFinite(n)) return "unavailable";
   if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
   if (n >= 1e6) return `$${(n / 1e6).toFixed(2)}M`;
   if (n >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;
   return `$${Math.round(n)}`;
+}
+
+function fmtPctOrUnavailable(n: number | null, signed = false): string {
+  if (n === null || !Number.isFinite(n)) return "unavailable";
+  return `${signed && n >= 0 ? "+" : ""}${n}%`;
+}
+
+export function buildHistoryRow(snap: PulseSnapshot): HistoricalSnapshotRow {
+  const poolCount = snap.pools.length;
+  const liquidOk = snap.pools.filter((p) => p.reserveUsd >= 25_000).length;
+  const dead = snap.pools.filter((p) => p.status === "GRAVEYARD").length;
+  const pump = snap.venues.find((v) => v.venue === "PumpSwap");
+  const fresh = snap.cohorts.find((c) => c.cohortKey === "FRESH_72H");
+  const mature = snap.cohorts.find((c) => c.cohortKey === "ESTABLISHED_14D_PLUS");
+  const topNarr = snap.narratives[0];
+
+  return {
+    timestamp: snap.generatedAtUtc,
+    solPriceUsd: snap.solPriceUsd,
+    poolCount: snap.poolCount,
+    overallLiquidSurvivalPct: poolCount > 0 ? Number(((liquidOk / poolCount) * 100).toFixed(1)) : null,
+    overallGraveyardPct: poolCount > 0 ? Number(((dead / poolCount) * 100).toFixed(1)) : null,
+    pumpswapGraveyardPct: pump && pump.poolCount > 0 ? pump.graveyardPct : null,
+    freshMedianLpUsd: fresh && fresh.poolCount > 0 ? fresh.medianReserveUsd : null,
+    matureMedianLpUsd: mature && mature.poolCount > 0 ? mature.medianReserveUsd : null,
+    topNarrative: topNarr ? topNarr.name : null,
+    topNarrativeAlphaPct: topNarr && Number.isFinite(topNarr.alphaVsSolPct) ? topNarr.alphaVsSolPct : null,
+  };
 }
 
 export function loadPulseHistory(limit = 168): HistoricalSnapshotRow[] {
@@ -69,26 +98,7 @@ export function appendPulseHistory(snap: PulseSnapshot, minGapMinutes = 25): His
       }
     }
 
-    const total = Math.max(1, snap.pools.length);
-    const liquidOk = snap.pools.filter((p) => p.reserveUsd >= 25_000).length;
-    const dead = snap.pools.filter((p) => p.status === "GRAVEYARD").length;
-    const pump = snap.venues.find((v) => v.venue === "PumpSwap");
-    const fresh = snap.cohorts.find((c) => c.cohortKey === "FRESH_72H");
-    const mature = snap.cohorts.find((c) => c.cohortKey === "ESTABLISHED_14D_PLUS");
-    const topNarr = snap.narratives[0];
-
-    const row: HistoricalSnapshotRow = {
-      timestamp: snap.generatedAtUtc,
-      solPriceUsd: snap.solPriceUsd,
-      poolCount: snap.poolCount,
-      overallLiquidSurvivalPct: Number(((liquidOk / total) * 100).toFixed(1)),
-      overallGraveyardPct: Number(((dead / total) * 100).toFixed(1)),
-      pumpswapGraveyardPct: pump?.graveyardPct ?? 0,
-      freshMedianLpUsd: fresh?.medianReserveUsd ?? 0,
-      matureMedianLpUsd: mature?.medianReserveUsd ?? 0,
-      topNarrative: topNarr?.name ?? "N/A",
-      topNarrativeAlphaPct: topNarr?.alphaVsSolPct ?? 0,
-    };
+    const row = buildHistoryRow(snap);
 
     fs.appendFileSync(HISTORY_FILE, JSON.stringify(row) + "\n", "utf8");
     return row;
@@ -130,11 +140,11 @@ export function renderPulseRssXml(snap: PulseSnapshot, history: HistoricalSnapsh
     })
     .map(
       (h) => `    <item>
-      <title>${esc(`Solana Survival Snapshot (${h.timestamp.slice(0, 16).replace("T", " ")} UTC): ${h.overallLiquidSurvivalPct}% Liquid · ${h.topNarrative}`)}</title>
+      <title>${esc(`Solana Survival Snapshot (${h.timestamp.slice(0, 16).replace("T", " ")} UTC): ${fmtPctOrUnavailable(h.overallLiquidSurvivalPct)} Liquid · ${h.topNarrative ?? "N/A"}`)}</title>
       <link>${baseUrl}/</link>
       <guid isPermaLink="false">pulse-${esc(h.timestamp.slice(0, 16))}</guid>
       <pubDate>${new Date(h.timestamp).toUTCString()}</pubDate>
-      <description>${esc(`SOL $${h.solPriceUsd.toFixed(2)} | ${h.poolCount} pools | Overall liquid survival ${h.overallLiquidSurvivalPct}% | PumpSwap graveyard ${h.pumpswapGraveyardPct}% | Fresh <=72h median LP ${fmtCompactUsd(h.freshMedianLpUsd)} vs Mature >14d ${fmtCompactUsd(h.matureMedianLpUsd)} | Narrative leader: ${h.topNarrative} (${h.topNarrativeAlphaPct >= 0 ? "+" : ""}${h.topNarrativeAlphaPct}% vs SOL). Powered by CoinGecko API.`)}</description>
+      <description>${esc(`SOL $${h.solPriceUsd.toFixed(2)} | ${h.poolCount} pools | Overall liquid survival ${fmtPctOrUnavailable(h.overallLiquidSurvivalPct)} | PumpSwap graveyard ${fmtPctOrUnavailable(h.pumpswapGraveyardPct)} | Fresh <=72h median LP ${fmtCompactUsd(h.freshMedianLpUsd)} vs Mature >14d ${fmtCompactUsd(h.matureMedianLpUsd)} | Narrative leader: ${h.topNarrative ?? "unavailable"} (${fmtPctOrUnavailable(h.topNarrativeAlphaPct, true)} vs SOL). Powered by CoinGecko API.`)}</description>
     </item>`
     )
     .join("\n");

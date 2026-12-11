@@ -511,8 +511,22 @@ export function PulseWorkspace({
                         const innerH = 205 - padT - padB;
                         const toX = (i: number) => padL + (i / n) * innerW;
                         const toY = (pct: number) => padT + innerH - (Math.min(100, Math.max(0, pct)) / 100) * innerH;
-                        const survPts = rows.map((r, i) => `${toX(i).toFixed(1)},${toY(r.overallLiquidSurvivalPct).toFixed(1)}`).join(" ");
-                        const gravePts = rows.map((r, i) => `${toX(i).toFixed(1)},${toY(r.pumpswapGraveyardPct).toFixed(1)}`).join(" ");
+                        const survPts = rows
+                          .map((r, i) =>
+                            r.overallLiquidSurvivalPct !== null
+                              ? `${toX(i).toFixed(1)},${toY(r.overallLiquidSurvivalPct).toFixed(1)}`
+                              : null
+                          )
+                          .filter((pt): pt is string => pt !== null)
+                          .join(" ");
+                        const gravePts = rows
+                          .map((r, i) =>
+                            r.pumpswapGraveyardPct !== null
+                              ? `${toX(i).toFixed(1)},${toY(r.pumpswapGraveyardPct).toFixed(1)}`
+                              : null
+                          )
+                          .filter((pt): pt is string => pt !== null)
+                          .join(" ");
                         const firstLbl = rows[0].timestamp.slice(5, 16).replace("T", " ");
                         const lastLbl = rows[rows.length - 1].timestamp.slice(5, 16).replace("T", " ");
                         return (
@@ -1547,14 +1561,14 @@ export function PulseWorkspace({
               </div>
             </div>
 
-            {/* Live Publication RSS 2.0 Feed & Hourly Time-Series Archive */}
+            {/* Live Publication RSS 2.0 Feed & Time-Series Archive */}
             <div className="border border-[#DCD4C6] bg-[#FFFDF8] p-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-mono-num text-[11px] font-bold uppercase tracking-wider text-[#C4452B]">
-                  Automated Syndication Feed &amp; Hourly Archive ({snap.history?.length ?? 1} Snapshots)
+                  Automated Syndication Feed &amp; Time-Series Archive ({snap.history?.length ?? 1} Snapshots)
                 </p>
                 <p className="text-xs text-[#57534E]">
-                  Subscribe in Feedly, Substack, Slack, or Discord to receive automated hourly Solana survival &amp; rotation dispatches.
+                  Subscribe in Feedly, Substack, Slack, or Discord to receive automated Solana survival &amp; category momentum dispatches.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

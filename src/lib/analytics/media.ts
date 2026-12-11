@@ -54,7 +54,9 @@ export function buildEditorialBundle(params: {
   const laggardNarrative = narratives[narratives.length - 1];
 
   const headline = topVenue
-    ? `Solana Liquidity Pulse: ${topVenue.venue} leads 24h DEX flow (${fmtUsd(topVenue.totalVolume24hUsd)}) while ${leadNarrative?.name ?? "RWA"} tops narrative alpha`
+    ? leadNarrative
+      ? `Solana Liquidity Pulse: ${topVenue.venue} leads sampled 24h DEX flow (${fmtUsd(topVenue.totalVolume24hUsd)}) while ${leadNarrative.name} leads category momentum`
+      : `Solana Liquidity Pulse: ${topVenue.venue} leads sampled 24h DEX flow (${fmtUsd(topVenue.totalVolume24hUsd)}) across ${pools.length} pools`
     : "Solana Liquidity & Narrative Pulse";
 
   const post1 = trimTweet(

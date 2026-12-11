@@ -173,7 +173,7 @@ describe("LongTail Pulse quantitative analytics", () => {
   });
 });
 
-import { renderPulseRssXml } from "../src/lib/analytics/history";
+import { buildHistoryRow, renderPulseRssXml } from "../src/lib/analytics/history";
 
 describe("LongTail Pulse RSS 2.0 syndication feed", () => {
   it("renders valid RSS 2.0 XML containing live headline and CoinGecko attribution", () => {
@@ -311,5 +311,39 @@ describe("Mutually exclusive survival and dust turnover guard", () => {
     for (const b of buckets) {
       expect(b.liquidSurvivalPct + b.graveyardPct).toBeLessThanOrEqual(100);
     }
+  });
+
+  it("preserves missing cohort & narrative observations as null (never 0) in history and RSS", () => {
+    const emptySnap = {
+      generatedAtUtc: "2026-12-11T17:00:00.000Z",
+      solPriceUsd: 57.0,
+      solChange24hPct: -2.0,
+      poolCount: 0,
+      venues: [],
+      cohorts: [],
+      ageBuckets: [],
+      curves: [],
+      pools: [],
+      narratives: [],
+      solanaLeaders: [],
+      editorial: { headline: "Snapshot", generatedAtUtc: "2026-12-11T17:00:00.000Z", xThread: [], markdownBrief: "", csvDataset: "" },
+      receipts: [],
+      history: [],
+    };
+    const row = buildHistoryRow(emptySnap);
+    expect(row.overallLiquidSurvivalPct).toBeNull();
+    expect(row.overallGraveyardPct).toBeNull();
+    expect(row.pumpswapGraveyardPct).toBeNull();
+    expect(row.freshMedianLpUsd).toBeNull();
+    expect(row.matureMedianLpUsd).toBeNull();
+    expect(row.topNarrative).toBeNull();
+    expect(row.topNarrativeAlphaPct).toBeNull();
+
+    const xml = renderPulseRssXml({ ...emptySnap, generatedAtUtc: "2026-12-11T18:00:00.000Z" }, [row]);
+    expect(xml).toContain("unavailable Liquid");
+    expect(xml).toContain("Overall liquid survival unavailable");
+    expect(xml).toContain("PumpSwap graveyard unavailable");
+    expect(xml).toContain("Fresh &lt;=72h median LP unavailable");
+    expect(xml).toContain("Narrative leader: unavailable (unavailable vs SOL)");
   });
 });
